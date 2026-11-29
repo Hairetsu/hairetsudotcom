@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Big_Shoulders_Display, Dela_Gothic_One, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/Settings/ThemeProvider";
 import { Analytics } from "@vercel/analytics/next";
@@ -15,15 +15,37 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const display = Big_Shoulders_Display({
+  variable: "--font-display",
+  subsets: ["latin"],
+  weight: ["700", "800", "900"],
+});
+
+const jp = Dela_Gothic_One({
+  variable: "--font-jp",
+  subsets: ["latin"],
+  weight: "400",
+  preload: false,
+});
+
 export const metadata: Metadata = {
-  title: "Thomas Whidden - ML Engineer & Full Stack Developer",
+  metadataBase: new URL("https://hairetsu.com"),
+  title: "Thomas Whidden (hairetsu) — ML Engineer, Full-Stack Developer, Security",
   description:
-    "Thomas Whidden - ML Engineer, Full Stack Developer, and Web Security expert with 20+ years of experience in cybersecurity, fraud detection, and AI development.",
+    "Thomas Whidden builds ML products, high-traffic systems and security tools. 20+ years from web security to AI. Notate, Apex Ads, Hiring.fm, Vocals.dev, Radar.",
+  openGraph: {
+    title: "Thomas Whidden — hairetsu 配列",
+    description:
+      "I break things until they work. ML engineer, full-stack developer and security researcher in Washington, DC.",
+    url: "https://hairetsu.com",
+    type: "website",
+  },
 };
 
 export const viewport = {
   width: "device-width",
   initialScale: 1,
+  themeColor: "#04050a",
 };
 
 export default function RootLayout({
@@ -42,7 +64,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${display.variable} ${jp.variable} antialiased`}
       >
         <ThemeProvider
           attribute="class"

@@ -14,25 +14,25 @@ import {
 } from "lucide-react";
 
 // Components and Types
-import { DesktopIconComponent } from "../components/DesktopIcon";
-import { WindowComponent } from "../components/Window";
-import { StartMenu } from "../components/StartMenu";
-import { ContextMenu, getDesktopContextMenu } from "../components/ContextMenu";
-import { FileManagerApp } from "../components/FileManager/FileManagerApp";
-import { TerminalApp } from "../components/Terminal/TerminalApp";
-import { CalculatorApp } from "../components/Calculator/CalculatorApp";
-import { TextEditorApp } from "../components/TextEditor/TextEditorApp";
-import { BrowserApp } from "../components/Browser/BrowserApp";
-import { SettingsApp } from "../components/Settings/SettingsApp";
-import { SystemMonitorApp } from "../components/SystemMonitor/SystemMonitorApp";
-import { ImageViewerApp } from "../components/ImageViewer/ImageViewerApp";
-import { MusicPlayerApp } from "../components/MusicPlayer/MusicPlayerApp";
-import { VideoPlayerApp } from "../components/VideoPlayer/VideoPlayerApp";
-import { NetworkManagerApp } from "../components/NetworkManager/NetworkManagerApp";
-import { ArchiveManagerApp } from "../components/ArchiveManager/ArchiveManagerApp";
-import { FileSystemProvider } from "../components/FileSystemContext";
-import HairetsuCom from "../components/HairetsuWebSite/HairetsuCom";
-import type { Window, DesktopIcon } from "../components/types";
+import { DesktopIconComponent } from "@/components/DesktopIcon";
+import { WindowComponent } from "@/components/Window";
+import { StartMenu } from "@/components/StartMenu";
+import { ContextMenu, getDesktopContextMenu } from "@/components/ContextMenu";
+import { FileManagerApp } from "@/components/FileManager/FileManagerApp";
+import { TerminalApp } from "@/components/Terminal/TerminalApp";
+import { CalculatorApp } from "@/components/Calculator/CalculatorApp";
+import { TextEditorApp } from "@/components/TextEditor/TextEditorApp";
+import { BrowserApp } from "@/components/Browser/BrowserApp";
+import { SettingsApp } from "@/components/Settings/SettingsApp";
+import { SystemMonitorApp } from "@/components/SystemMonitor/SystemMonitorApp";
+import { ImageViewerApp } from "@/components/ImageViewer/ImageViewerApp";
+import { MusicPlayerApp } from "@/components/MusicPlayer/MusicPlayerApp";
+import { VideoPlayerApp } from "@/components/VideoPlayer/VideoPlayerApp";
+import { NetworkManagerApp } from "@/components/NetworkManager/NetworkManagerApp";
+import { ArchiveManagerApp } from "@/components/ArchiveManager/ArchiveManagerApp";
+import { FileSystemProvider } from "@/components/FileSystemContext";
+import HairetsuCom from "@/components/HairetsuWebSite/HairetsuCom";
+import type { Window, DesktopIcon } from "@/components/types";
 
 function LinuxDesktopContent() {
   const [windows, setWindows] = useState<Window[]>([]);
