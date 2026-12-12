@@ -67,10 +67,16 @@ export default function Site() {
             </a>
           ))}
         </nav>
-        <button type="button" className="hx-sound" data-sound aria-pressed="false">
-          <span className="hx-eq" aria-hidden><i /><i /><i /><i /></span>
-          <span data-sound-label>Sound off</span>
-        </button>
+        <div className="hx-top-actions">
+          <Link href="/dorifto" className="hx-play-pill">
+            <span className="hx-play-dot" aria-hidden />
+            <span>Play Dorifto</span>
+          </Link>
+          <button type="button" className="hx-sound" data-sound aria-pressed="false">
+            <span className="hx-eq" aria-hidden><i /><i /><i /><i /></span>
+            <span data-sound-label>Sound off</span>
+          </button>
+        </div>
       </header>
 
       <aside className="hx-rail" aria-hidden>
@@ -111,6 +117,8 @@ export default function Site() {
             </div>
             <div className="hx-cta">
               <a className="hx-btn hx-btn-solid" href="#work">See the work</a>
+              <Link className="hx-btn hx-btn-acid" href="/dorifto">Play Dorifto <i aria-hidden>→</i></Link>
+              <Link className="hx-btn" href="/dorifto?lobby">Join lobby <i aria-hidden>→</i></Link>
               <a className="hx-btn" href="#signal">Get in touch</a>
             </div>
           </div>
@@ -194,10 +202,10 @@ export default function Site() {
               <div className="hx-work-intro">
                 <p className="hx-eyebrow" data-reveal><b>03</b> Work <span>作品</span></p>
                 <h2 className="hx-h2" data-reveal style={idx(1)}>
-                  Eight things <em>I built.</em>
+                  Ten things <em>I built.</em>
                 </h2>
                 <p className="hx-lede" data-reveal style={idx(2)}>
-                  Products in production, open source with real users, and two still in the lab.
+                  Products in production, games you can play, open source with real users, and tools still in the lab.
                 </p>
                 <p className="hx-hint" data-reveal style={idx(3)} aria-hidden>Keep scrolling <i>→</i></p>
               </div>
@@ -214,9 +222,28 @@ export default function Site() {
                     <ul className="hx-tags">
                       {p.stack.map((t) => <li key={t}>{t}</li>)}
                     </ul>
-                    <a className="hx-btn" href={p.href} target="_blank" rel="noopener noreferrer">
-                      {p.cta}<span className="hx-sr"> {p.name}</span> <i aria-hidden>↗</i>
-                    </a>
+                    <div className="hx-card-actions">
+                      {p.internal ? (
+                        <Link className="hx-btn" href={p.href}>
+                          {p.cta}<span className="hx-sr"> {p.name}</span> <i aria-hidden>→</i>
+                        </Link>
+                      ) : (
+                        <a className="hx-btn" href={p.href} target="_blank" rel="noopener noreferrer">
+                          {p.cta}<span className="hx-sr"> {p.name}</span> <i aria-hidden>↗</i>
+                        </a>
+                      )}
+                      {p.secondaryHref && p.secondaryCta && (
+                        p.secondaryInternal ? (
+                          <Link className="hx-btn hx-btn-ghost" href={p.secondaryHref}>
+                            {p.secondaryCta}<span className="hx-sr"> for {p.name}</span> <i aria-hidden>→</i>
+                          </Link>
+                        ) : (
+                          <a className="hx-btn hx-btn-ghost" href={p.secondaryHref} target="_blank" rel="noopener noreferrer">
+                            {p.secondaryCta}<span className="hx-sr"> for {p.name}</span> <i aria-hidden>↗</i>
+                          </a>
+                        )
+                      )}
+                    </div>
                   </div>
                   <div className="hx-card-stat">
                     <span className="hx-card-no" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
@@ -257,11 +284,16 @@ export default function Site() {
                   </>
                 );
                 return (
-                  <li key={q.name} data-reveal style={idx(i + 2)}>
+                  <li key={q.name} className={q.secondaryHref ? "hx-qitem-split" : undefined} data-reveal style={idx(i + 2)}>
                     {q.internal ? (
-                      <Link href={q.href}>{inner}</Link>
+                      <Link className="hx-qmain" href={q.href}>{inner}</Link>
                     ) : (
-                      <a href={q.href} target="_blank" rel="noopener noreferrer">{inner}</a>
+                      <a className="hx-qmain" href={q.href} target="_blank" rel="noopener noreferrer">{inner}</a>
+                    )}
+                    {q.secondaryHref && q.secondaryLabel && (
+                      <Link className="hx-qsub" href={q.secondaryHref}>
+                        {q.secondaryLabel} <span aria-hidden>→</span>
+                      </Link>
                     )}
                   </li>
                 );

@@ -32,7 +32,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://hairetsu.com"),
   title: "Thomas Whidden (hairetsu) — ML Engineer, Full-Stack Developer, Security",
   description:
-    "Thomas Whidden builds ML products, high-traffic systems and security tools. 20+ years from web security to AI. Notate, Apex Ads, Hiring.fm, Vocals.dev, Radar.",
+    "Thomas Whidden builds ML products, games, high-traffic systems and security tools. 20+ years from web security to AI. The Lost Galaxy, Dorifto Online, Notate, Apex Ads, Hiring.fm, Vocals.dev, Radar.",
   openGraph: {
     title: "Thomas Whidden — hairetsu 配列",
     description:

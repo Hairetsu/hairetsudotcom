@@ -6,6 +6,10 @@ export type Project = {
   stack: string[];
   href: string;
   cta: string;
+  internal?: boolean;
+  secondaryHref?: string;
+  secondaryCta?: string;
+  secondaryInternal?: boolean;
   stat: string;
   statLabel: string;
   status?: string;
@@ -13,6 +17,38 @@ export type Project = {
 };
 
 export const PROJECTS: Project[] = [
+  {
+    id: "thelostgalaxy",
+    name: "The Lost Galaxy",
+    kind: "Sci-fi survival MMO",
+    blurb:
+      "A third-person industrial sci-fi survival game built in Unreal Engine 5. Wash ashore on Shorefall, raise coastal homesteads, crew walkable ships, dive into deep caverns, and launch into orbit — solo, co-op, or in 20-player clans.",
+    stack: ["Unreal Engine 5", "C++", "Multiplayer", "Windows / macOS"],
+    href: "https://thelostgalaxy.com",
+    cta: "Visit",
+    stat: "7 zones",
+    statLabel: "from coast to orbit",
+    status: "Playtest",
+    hue: "pink",
+  },
+  {
+    id: "dorifto",
+    name: "Dorifto Online",
+    kind: "Browser 3D drift game",
+    blurb:
+      "A 120 Hz WebGL drift game built with Three.js and Convex. Carve four Japanese mountain passes across five unlockable coupes, or jump straight into the live multiplayer lobby for 45-second 1v1 ghost battles.",
+    stack: ["Three.js", "WebGL", "Convex", "TypeScript", "Web Audio"],
+    href: "/dorifto",
+    cta: "Play now",
+    internal: true,
+    secondaryHref: "/dorifto?lobby",
+    secondaryCta: "Join lobby",
+    secondaryInternal: true,
+    stat: "1v1",
+    statLabel: "live drift battles",
+    status: "Playable",
+    hue: "acid",
+  },
   {
     id: "notate",
     name: "Notate",
@@ -130,9 +166,20 @@ export type Quest = {
   lang: string;
   href: string;
   internal?: boolean;
+  secondaryHref?: string;
+  secondaryLabel?: string;
 };
 
 export const QUESTS: Quest[] = [
+  {
+    name: "Dorifto Online",
+    what: "Playable 3D mountain-pass drift game right in the browser — solo tour across 4 stages or live 1v1 multiplayer battles.",
+    lang: "Three.js / Convex",
+    href: "/dorifto",
+    internal: true,
+    secondaryHref: "/dorifto?lobby",
+    secondaryLabel: "Join lobby",
+  },
   {
     name: "OpenVibez",
     what: "Local-first desktop AI coding assistant. Talks straight to your providers, keeps secrets in the OS keychain.",

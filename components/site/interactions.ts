@@ -381,8 +381,8 @@ export function initSite(root: HTMLElement) {
         import("./world"),
         Promise.race([
           Promise.all([
-            document.fonts.load(`400 120px ${fontJP}`, "配列機械学習開発人工知能セキュリティ"),
-            document.fonts.load(`700 120px ${fontDisplay}`, "NOTATE"),
+            document.fonts.load(`400 120px ${fontJP}`, "配列機械学習開発人工知能セキュリティドリフト"),
+            document.fonts.load(`700 120px ${fontDisplay}`, "NOTATE LOST GALAXY DORIFTO"),
           ]),
           new Promise((r) => window.setTimeout(r, 3500)),
         ]),

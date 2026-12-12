@@ -498,7 +498,10 @@ export class World {
     const la = `${this.opts.fontDisplay}, "Arial Narrow", sans-serif`;
     const defs: [string, string, boolean, boolean][] = [
       ["配列", "#27e8ff", true, true],
+      ["LOST GALAXY", "#ff2a78", false, false],
+      ["DORIFTO", "#f4ff3a", false, false],
       ["NOTATE", "#ff2a78", true, false],
+      ["ドリフト", "#f4ff3a", true, true],
       ["機械学習", "#ff2a78", true, true],
       ["RADAR", "#27e8ff", false, false],
       ["APEX ADS", "#f4ff3a", false, false],
