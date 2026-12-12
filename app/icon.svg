@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="bg" cx="28%" cy="22%" r="85%">
+      <stop offset="0%" stop-color="#11263f" />
+      <stop offset="55%" stop-color="#070a14" />
+      <stop offset="100%" stop-color="#04050a" />
+    </radialGradient>
+    <linearGradient id="edge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#27e8ff" stop-opacity="0.7" />
+      <stop offset="50%" stop-color="#1c2f48" stop-opacity="0.6" />
+      <stop offset="100%" stop-color="#ff2a78" stop-opacity="0.7" />
+    </linearGradient>
+    <linearGradient id="cross" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#27e8ff" />
+      <stop offset="100%" stop-color="#ff2a78" />
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed midnight tile with subtle cyan->pink rim -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#bg)" stroke="url(#edge)" stroke-width="2.5" />
+
+  <!-- Left array bracket [ in electric cyan -->
+  <path d="M18 14h-6.5v36H18" fill="none" stroke="#27e8ff" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter" />
+
+  <!-- Right array bracket ] in neon pink -->
+  <path d="M46 14h6.5v36H46" fill="none" stroke="#ff2a78" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter" />
+
+  <!-- Crisp geometric H -->
+  <rect x="21" y="16" width="7" height="32" rx="1" fill="#eaf6ff" />
+  <rect x="36" y="16" width="7" height="32" rx="1" fill="#eaf6ff" />
+  <rect x="28" y="28.5" width="8" height="7" fill="url(#cross)" />
+</svg>
