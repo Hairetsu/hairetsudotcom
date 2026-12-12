@@ -173,9 +173,12 @@ export default function Site() {
             <h2 className="hx-h2" data-reveal style={idx(1)}>
               What I <em>reach for.</em>
             </h2>
+            <p className="hx-lede" data-reveal style={idx(2)}>
+              Whatever the build calls for. Full-stack web, distributed systems, ML pipelines, security tools, or a multiplayer Unreal Engine 5 world in C++ — the problem picks the stack.
+            </p>
             <div className="hx-mods">
               {STACK.map((m, i) => (
-                <div className="hx-panel hx-mod" key={m.title} data-reveal style={idx(i + 2)}>
+                <div className="hx-panel hx-mod" key={m.title} data-reveal style={idx(i + 3)}>
                   <h3>{m.title}<span lang="ja">{m.jp}</span></h3>
                   <ul>
                     {m.items.map((it) => <li key={it}>{it}</li>)}

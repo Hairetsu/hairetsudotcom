@@ -37,21 +37,29 @@ export const car = {
   efficiency: 0.92,
   substeps: 6,
 }
-// Digital inputs in Unassisted. Rates are per second, axle torque in Nm.
+// Tuning for Unassisted mode (digital keyboard shaping + mechanical front caster).
+// Rates are per second, axle torque in Nm.
 export const keyboard = {
-  steerIn: 3,
-  steerReturn: 10,
-  counterRate: 10,
-  counterThreshold: 0.05,
-  centerGain: 0.55,
-  lockSpeed: 2.9,
-  highSpeed: 16,
-  throttleIn: 2,
-  throttleOut: 9,
-  handbrakeIn: 6,
-  unwind: 0.65,
-  straightTorque: 2550,
-  cornerTorque: 1390,
+  steerIn: 5,
+  steerReturn: 12,
+  counterRate: 16,
+  counterThreshold: 0.04,
+  centerGain: 0.68,
+  lockSpeed: 4.6,
+  highSpeed: 28,
+  minLock: 0.1,
+  throttleIn: 7.4,
+  throttleOut: 11,
+  handbrakeIn: 14,
+  unwind: 2.5,
+  launchTorque: 2650,
+  straightTorque: 3250,
+  cornerTorque: 2500,
+  caster: 0.65,
+  frontYawWeight: 0.75,
+  extraGain: 0.78,
+  steeringRate: 6.2,
+  counterRackRate: 9,
 }
 export const [peakTorqueRpm] = car.torque.reduce((a, b) => (a[1] > b[1] ? a : b))
 

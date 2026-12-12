@@ -217,12 +217,17 @@ export const STACK: { title: string; jp: string; items: string[] }[] = [
   {
     title: "Languages",
     jp: "言語",
-    items: ["TypeScript", "Python", "Go", "Elixir", "JavaScript"],
+    items: ["TypeScript", "C++", "Python", "Go", "Elixir", "JavaScript", "GLSL"],
   },
   {
-    title: "Frameworks",
+    title: "Games & 3D",
+    jp: "三次元",
+    items: ["Unreal Engine 5", "Three.js", "WebGL", "Multiplayer netcode", "Metal / DX12", "Web Audio"],
+  },
+  {
+    title: "Web & Apps",
     jp: "基盤",
-    items: ["Next.js", "React", "Node.js", "Electron"],
+    items: ["Next.js", "React", "Node.js", "Electron", "Convex"],
   },
   {
     title: "ML / AI",
@@ -232,7 +237,7 @@ export const STACK: { title: string; jp: string; items: string[] }[] = [
   {
     title: "Infrastructure",
     jp: "基盤構築",
-    items: ["AWS", "Cloudflare", "Docker", "Kubernetes", "Postgres", "MySQL", "Redis", "ClickHouse", "Kafka"],
+    items: ["AWS", "Cloudflare", "Docker", "Kubernetes", "Postgres", "MySQL", "Redis", "ClickHouse", "Kafka", "Linux"],
   },
   {
     title: "Security",
@@ -242,8 +247,9 @@ export const STACK: { title: string; jp: string; items: string[] }[] = [
 ];
 
 export const MARQUEE = [
-  "TypeScript", "Python", "Go", "Elixir", "Next.js", "PyTorch", "ClickHouse",
-  "Redis", "Postgres", "Cloudflare", "Electron", "Kafka", "Kubernetes",
+  "Unreal Engine 5", "C++", "TypeScript", "Python", "Go", "Elixir", "Three.js",
+  "Next.js", "Convex", "PyTorch", "ClickHouse", "Redis", "Postgres",
+  "Cloudflare", "Electron", "GLSL", "Kafka", "Kubernetes",
 ];
 
 export const LINKS = {

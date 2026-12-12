@@ -1,6 +1,6 @@
 import { clamp, delta, course, mod, spacing } from './course.js'
 import { cars } from './journey.js'
-import { car as C, keyboard as K, peakTorqueRpm, torqueAt } from './tune.js'
+import { car as C, keyboard as K, torqueAt } from './tune.js'
 
 const { min, max, abs, sin, cos, sign, atan2, hypot, sqrt } = Math
 const wheelbase = C.front + C.rear,
@@ -94,18 +94,19 @@ function controls(s, input, dt) {
     guide = clamp(error * 2.8, -1, 1)
   }
   const keyGas = !s.assist && input.keyGas && s.gear > 0 && !input.clutch
-  // Map W to a pedal position per gear. Ease back into the straight-line
-  // range after turn-in so releasing A/D doesn't dump torque on the rear.
-  // Only driver inputs set this range, independent of wheelspin and yaw.
+  // Map W to optimal grip torque in 1st gear launch and strong drift power in corners,
+  // using actual RPM torque so upper gears keep full acceleration.
   s.keyTurn = keyGas ? max(abs(s.steer), s.keyTurn - dt * K.unwind) : 0
   if (keyGas) {
     const car = cars[s.trip.car]
-    const target = K.straightTorque + (K.cornerTorque - K.straightTorque) * s.keyTurn
+    const launchRamp = clamp(speed / 16, 0, 1)
+    const straightCap = K.launchTorque + (K.straightTorque - K.launchTorque) * launchRamp
+    const target = straightCap + (K.cornerTorque - straightCap) * s.keyTurn
     const ratio = C.ratios[s.gear + 1] * C.finalDrive
     const rollingRpm = (speed / C.radius) * ratio * toRPM
-    const engine = torqueAt(clamp(rollingRpm, 2400, peakTorqueRpm))
+    const engine = torqueAt(clamp(rollingRpm, 2400, C.redline - 200))
     const axle = engine * ratio * C.efficiency * car.power
-    gas *= min(1, (target * car.grip) / axle)
+    gas *= min(1, (target * car.grip) / max(1, axle))
   }
   s.gas = gas
   const pedalRate = keyGas ? (gas > s.throttle ? K.throttleIn : K.throttleOut) : 7.4
@@ -118,15 +119,32 @@ function controls(s, input, dt) {
   s.clutch = s.shift || input.clutch || s.ebrake > 0.05 || !s.gear ? 1 : 0
   s.guide += (guide - s.guide) * dt * 14
   let demand
-  if (!s.assist && input.keySteer) {
+  let rackRate = C.steeringRate
+  if (!s.assist) {
+    const speedFade = clamp((speed - 3) / 6, 0, 1)
+    const axleVelAngle = s.u > 2 ? atan2(s.v + K.frontYawWeight * C.front * s.turn, max(s.u, 2)) : 0
     const counter = input.steer * s.slip < -K.counterThreshold || input.steer * s.steer < 0
-    const rate = !input.steer ? K.steerReturn : counter ? K.counterRate : K.steerIn
-    s.steer = toward(s.steer, input.steer, dt * rate)
-    const lock = clamp((K.lockSpeed / (speed + 0.4)) * min(1, K.highSpeed / max(speed, 1)), 0.034, 0.7)
-    // Let the driver reach opposite lock even at speed. No steering
-    // command is generated on its own, including during a slide.
-    const extra = s.steer * s.slip < 0 ? abs(s.slip) * clamp((speed - 7) / 5, 0, 1) : 0
-    demand = s.steer * (lock * (K.centerGain + (1 - K.centerGain) * abs(s.steer)) + extra)
+    if (input.keySteer) {
+      const rate = !input.steer ? K.steerReturn : counter ? K.counterRate : K.steerIn
+      s.steer = toward(s.steer, input.steer, dt * rate)
+      const lock = clamp((K.lockSpeed / (speed + 0.4)) * min(1, K.highSpeed / max(speed, 1)), K.minLock, 0.72)
+      const opposing = s.steer * axleVelAngle > 0
+      const extra = opposing ? abs(axleVelAngle) * speedFade * K.extraGain : 0
+      demand = s.steer * (lock * (K.centerGain + (1 - K.centerGain) * abs(s.steer)) + extra)
+    } else {
+      const rate = input.steer ? 5.8 : 8.5
+      s.steer = toward(s.steer, input.steer, dt * rate)
+      const lock = clamp(4.8 / (speed + 0.4), 0.16, 0.72)
+      const opposing = s.steer * axleVelAngle > 0
+      const extra = opposing ? abs(axleVelAngle) * speedFade * K.extraGain : 0
+      demand = s.steer * (lock + extra)
+    }
+    // Mechanical front caster / pneumatic trail pulls wheels partway toward travel vector
+    // without electronic yaw stabilization — driver still controls angle and catches slides.
+    if (s.u > 2) {
+      demand += axleVelAngle * K.caster * speedFade
+    }
+    rackRate = counter ? K.counterRackRate : K.steeringRate
   } else {
     const rate = s.easy ? (input.steer ? 5.7 : 4.4) : input.steer ? 5.1 : 7.5
     s.steer = toward(s.steer, input.steer, dt * rate)
@@ -145,7 +163,7 @@ function controls(s, input, dt) {
       atan2(s.v + C.front * s.turn, s.u) + 0.118 * intent + clamp((yawGoal - s.turn) * 0.23, -0.36, 0.36)
     demand += (correction - demand) * clamp((speed - 3) / 7, 0, 1)
   }
-  s.steering = toward(s.steering, clamp(demand, -C.steerLock, C.steerLock), dt * C.steeringRate)
+  s.steering = toward(s.steering, clamp(demand, -C.steerLock, C.steerLock), dt * rackRate)
 }
 
 function driveline(s, dt) {
