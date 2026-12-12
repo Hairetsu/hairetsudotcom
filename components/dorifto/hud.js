@@ -308,7 +308,11 @@ export function createHud(s, actions, root) {
     } else if (menu.open) menu.close()
     set(
       'mode',
-      s.mode === 'duel' ? 'Battle' : s.mode === 'free' ? 'Stage 0' + (s.trip.stage + 1) : '90s sprint',
+      s.mode === 'duel'
+        ? 'Battle · ' + (s.easy ? 'Relaxed' : s.assist ? 'Sport' : 'Unassisted')
+        : s.mode === 'free'
+          ? 'Stage 0' + (s.trip.stage + 1)
+          : '90s sprint',
     )
     el('timer').hidden = s.mode === 'free'
   }

@@ -279,6 +279,7 @@ export async function run(opts: RunOptions): Promise<() => void> {
         dirty = true;
         marks.reset();
         controls.clear();
+        hud.info();
         hud.refreshMap();
       },
       stop() {

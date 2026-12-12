@@ -85,12 +85,10 @@ export function bind(s, actions, audio, root) {
     const gas = keys.KeyW || keys.ArrowUp
     input.steer = direction || stick
     input.accel = gas || analog(7)
-    // Source hints are local. Duels send only the canonical controls.
-    if (s.mode !== 'duel') {
-      input.keySteer = !!direction || !stick
-      input.keyGas = !!gas || !input.accel
-      input.keyHandbrake = !!keys.Space
-    }
+    // Keyboard shaping hints for Unassisted handling (ignored when gamepad is active).
+    input.keySteer = !!direction || !stick
+    input.keyGas = !!gas || !input.accel
+    input.keyHandbrake = !!keys.Space
     input.reverse = keys.KeyS || keys.ArrowDown || analog(6)
     input.trail = keys.ShiftLeft || keys.ShiftRight ? 0.34 : 0
     input.handbrake = !!(keys.Space || analog(0))

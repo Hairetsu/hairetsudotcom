@@ -1,6 +1,12 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+export const handlingValidator = v.union(
+  v.literal("relaxed"),
+  v.literal("sport"),
+  v.literal("unassisted")
+);
+
 export const poseValidator = v.object({
   x: v.number(),
   y: v.number(),
@@ -32,6 +38,7 @@ export default defineSchema({
     round: v.string(),
     hidden: v.boolean(),
     stake: v.number(),
+    handling: v.optional(handlingValidator),
     status: v.union(v.literal("waiting"), v.literal("racing")),
     players: v.array(
       v.object({

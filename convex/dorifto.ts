@@ -7,7 +7,7 @@ import {
 } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { poseValidator } from "./schema";
+import { handlingValidator, poseValidator } from "./schema";
 
 const STAKES = [0, 25, 50, 100, 250];
 const DURATION_SECONDS = 45;
@@ -318,6 +318,7 @@ export const host = mutation({
     token: v.string(),
     stake: v.number(),
     hidden: v.boolean(),
+    handling: v.optional(handlingValidator),
   },
   handler: async (ctx, args) => {
     if (!STAKES.includes(args.stake)) {
@@ -356,11 +357,13 @@ export const host = mutation({
 
     const now = Date.now();
     const round = crypto.randomUUID();
+    const handling = args.handling ?? "relaxed";
     const roomId = await ctx.db.insert("doriftoRooms", {
       code,
       round,
       hidden: args.hidden,
       stake: args.stake,
+      handling,
       status: "waiting",
       players: [{ token: guest.token, name: guest.name, ready: false }],
       duration: DURATION_SECONDS,
@@ -781,6 +784,7 @@ export const listOpenRooms = query({
         code: r.code,
         name: r.players[0].name,
         stake: r.stake,
+        handling: r.handling ?? ("relaxed" as const),
       }));
   },
 });
@@ -851,6 +855,7 @@ export const getRoom = query({
         round: room.round,
         seat,
         stake: room.stake,
+        handling: room.handling ?? ("relaxed" as const),
         hidden: room.hidden,
         status: room.status,
         raceStartAt: room.raceStartAt ?? null,

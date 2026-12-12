@@ -3,7 +3,7 @@ import type * as THREE from "three";
 import { api } from "@/convex/_generated/api";
 import { coupe } from "./coupe.js";
 import { cars } from "./journey.js";
-import { startGrid, stakes, hz, duration, pose, total } from "./duel.js";
+import { startGrid, stakes, handlings, handlingMeta, hz, duration, pose, total } from "./duel.js";
 import { clamp } from "./course.js";
 
 const fmt = (x: number) => Math.round(x).toLocaleString("en-US");
@@ -46,11 +46,14 @@ type RoomOutcome = {
   settledAt: number;
 };
 
+type HandlingMode = "relaxed" | "sport" | "unassisted";
+
 type RoomState = {
   code: string;
   round: string;
   seat: number;
   stake: number;
+  handling: HandlingMode;
   hidden: boolean;
   status: "waiting" | "racing";
   raceStartAt: number | null;
@@ -215,6 +218,12 @@ export function online(
     <section id="browse" hidden>
       <div class="lobbyGrid">
        <div><h2>Create a room</h2>
+       <label>Handling<select id="handling">${handlings
+         .map(
+           (h: { id: string; label: string }) =>
+             '<option value="' + h.id + '">' + h.label + "</option>"
+         )
+         .join("")}</select></label>
        <label>Stake per driver<select id="amount">${stakes
          .map(
            (n: number) =>
@@ -353,9 +362,10 @@ export function online(
 
   function showRoom(m: RoomState, credits: number) {
     room = m;
+    const handling = handlingMeta(m.handling);
     screen("room", results ? "Battle results" : "Starting grid");
     el("roomCode").textContent =
-      (m.hidden ? "Private" : "Open") + "  /  " + m.code;
+      (m.hidden ? "Private" : "Open") + "  /  " + m.code + "  ·  " + handling.short;
     const seats = el("seats");
     seats.replaceChildren();
     for (let i = 0; i < 2; i++) {
@@ -370,6 +380,8 @@ export function online(
       seats.append(row);
     }
     el("rules").textContent =
+      handling.label +
+      " handling · " +
       m.duration +
       " seconds. " +
       (m.stake
@@ -450,9 +462,9 @@ export function online(
       const delayMs = serverStart - (Date.now() + clockOffset);
       startPerf = performance.now() + clamp(delayMs, -4000, 10000);
 
-      callbacks.begin(startGrid(m.seat));
+      callbacks.begin(startGrid(m.seat, m.handling));
       ghost.clear();
-      ghost.push(pose(startGrid(1 - m.seat)));
+      ghost.push(pose(startGrid(1 - m.seat, m.handling)));
       el("opponent").textContent = m.names[1 - m.seat] || "Rival";
       el("rivalPoints").textContent = "0";
       el("timer").textContent = "0:" + m.duration;
@@ -538,6 +550,18 @@ export function online(
   driverInput.value =
     localStorage.getItem("drift-name") ||
     "Driver " + Math.floor(Math.random() * 900 + 100);
+  try {
+    const saved = JSON.parse(localStorage.getItem("fuji-pass") || "{}");
+    const defaultHandling: HandlingMode =
+      saved.assist === false
+        ? "unassisted"
+        : saved.easy === false
+          ? "sport"
+          : "relaxed";
+    el<HTMLSelectElement>("handling").value = defaultHandling;
+  } catch {
+    // ignore storage errors
+  }
   screen("identity", invitation ? "Join " + invitation : "Battle lobby");
   driverInput.select();
 
@@ -589,6 +613,8 @@ export function online(
           b.textContent =
             item.name +
             "  ·  " +
+            handlingMeta(item.handling).short +
+            "  ·  " +
             (item.stake ? item.stake + " CR" : "Free") +
             "  ›";
           b.onclick = () => void joinRoomByCode(item.code);
@@ -628,6 +654,7 @@ export function online(
     if (!client || !token) return;
     setError();
     const stake = +el<HTMLSelectElement>("amount").value;
+    const handling = el<HTMLSelectElement>("handling").value as HandlingMode;
     const hidden = el<HTMLInputElement>("private").checked;
     try {
       const t0 = Date.now();
@@ -635,6 +662,7 @@ export function online(
         token,
         stake,
         hidden,
+        handling,
       });
       const t1 = Date.now();
       clockOffset = res.serverNow - (t0 + t1) / 2;

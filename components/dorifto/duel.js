@@ -1,14 +1,24 @@
 import { fresh, recover, update } from './physics.js'
 import { offset } from './course.js'
 
-// Version 1. The server only accepts controls. Both peers replay the same
-// fixed ticks, with identical cars, steering assist and automatic gears.
+// Version 1. Both peers run identical cars, handling level, and automatic gears.
 export const stakes = [0, 25, 50, 100, 250]
+export const handlings = [
+  { id: 'relaxed', label: 'Relaxed (Assisted)', short: 'Relaxed', easy: true, assist: true },
+  { id: 'sport', label: 'Sport (Countersteer)', short: 'Sport', easy: false, assist: true },
+  { id: 'unassisted', label: 'Unassisted (Raw)', short: 'Unassisted', easy: false, assist: false },
+]
+export function handlingMeta(id) {
+  return handlings.find((h) => h.id === id) || handlings[0]
+}
 export const duration = 45
 export const batchSize = 6
 export const hz = 120
-export function startGrid(seat) {
+export function startGrid(seat, handling = 'relaxed') {
+  const mode = handlingMeta(handling)
   const s = fresh('duel')
+  s.easy = mode.easy
+  s.assist = mode.assist
   recover(s)
   const lane = seat === 0 ? -1.58 : 1.58
   Object.assign(s, offset(0, lane), { offset: lane, opening: 0 })
