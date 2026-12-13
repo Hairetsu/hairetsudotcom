@@ -1,6 +1,6 @@
 import * as T from "three";
-import { setup as t, setCourse, setRoute } from "./course.js";
-import { award, journey, stages, cars, maps } from "./journey.js";
+import { setup as t, setRoute } from "./course.js";
+import { award, journey, cars, maps, tripMap } from "./journey.js";
 import { fresh, recover, update } from "./physics.js";
 import { changeGear } from "./dynamics.js";
 import { remember, interpolate, chase, cameraStep } from "./chase.js";
@@ -95,7 +95,8 @@ export async function run(opts: RunOptions): Promise<() => void> {
   if (isArena) {
     Object.assign(s, fresh("duel"), { paused: true, muted: s.muted });
   }
-  setCourse(s.trip.stage);
+  const startMap = maps[tripMap(s.trip)];
+  setRoute(startMap.route);
   recover(s);
 
   const mobile = window.matchMedia("(pointer:coarse)").matches;
@@ -117,7 +118,7 @@ export async function run(opts: RunOptions): Promise<() => void> {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
 
-  const theme = stages[s.trip.stage].theme;
+  const theme = startMap.theme;
   let stageTextures = await textures(theme);
   if (disposed || signal.aborted) {
     disposed = true;
@@ -128,7 +129,7 @@ export async function run(opts: RunOptions): Promise<() => void> {
 
   // Scenery for the current stage is tracked so online battles can swap maps
   // in place without tearing down the lobby connection.
-  let loadedStage = s.trip.stage;
+  let loadedStage = tripMap(s.trip);
   let stageLoad = 0;
   let stageObjects: T.Object3D[] = [];
   let follow = (() => {}) as ReturnType<typeof mountain>;
@@ -163,7 +164,7 @@ export async function run(opts: RunOptions): Promise<() => void> {
     disposeTextures(stageTextures);
   }
 
-  mountStage(s.trip.stage);
+  mountStage(startMap.look);
   const target = new T.WebGLCubeRenderTarget(256, {
     generateMipmaps: true,
     minFilter: T.LinearMipmapLinearFilter,
@@ -263,15 +264,24 @@ export async function run(opts: RunOptions): Promise<() => void> {
       s.garage = !s.garage;
       hud.info();
     },
-    launch: (stage: number, car: number) => {
-      if (stage > s.trip.unlocked || car > s.trip.unlocked) return;
-      if (stage === s.trip.stage && car === s.trip.car) {
+    // `target` indexes `maps`: Journey stages first, then always-open easy courses.
+    launch: (target: number, car: number) => {
+      const map = maps[target];
+      if (!map || car > s.trip.unlocked) return;
+      if (!map.easy && target > s.trip.unlocked) return;
+      const stage = map.easy ? s.trip.stage : target;
+      const practice = map.easy ? target : null;
+      if (
+        stage === s.trip.stage &&
+        practice === s.trip.practice &&
+        car === s.trip.car
+      ) {
         s.garage = false;
         restart();
         return;
       }
       const previous = s.trip;
-      s.trip = { ...previous, stage, car };
+      s.trip = { ...previous, stage, practice, car };
       if (save()) {
         onReload();
       } else {
@@ -406,7 +416,7 @@ export async function run(opts: RunOptions): Promise<() => void> {
         cameraStep(s, t.step);
         marks.update(s, t.step);
         remain -= t.step;
-        if (!battle && s.score > score) {
+        if (!battle && s.trip.practice === null && s.score > score) {
           const reward = award(s.trip, s.score - score);
           if (reward) s.unlockedTime = 6;
           save();

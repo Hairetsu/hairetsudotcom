@@ -609,13 +609,15 @@ body:has(.dr-root) {
 }
 
 .dr-root #stages,
+.dr-root #easyStages,
 .dr-root #cars {
   display: grid;
   gap: 0.52em;
   grid-template-columns: repeat(4, 1fr);
 }
 
-.dr-root #stages button {
+.dr-root #stages button,
+.dr-root #easyStages button {
   background:
     linear-gradient(180deg, #05091270, #070810ea),
     var(--sky) center/cover;
@@ -624,12 +626,14 @@ body:has(.dr-root) {
   text-align: left;
 }
 
-.dr-root #stages button:nth-child(3) {
+.dr-root #stages button:nth-child(3),
+.dr-root #easyStages button:nth-child(3) {
   background-position: left center;
   background-size: 200%;
 }
 
-.dr-root #stages strong {
+.dr-root #stages strong,
+.dr-root #easyStages strong {
   font: var(--race);
   font-size: 1.65em;
   text-transform: uppercase;
@@ -637,6 +641,7 @@ body:has(.dr-root) {
 }
 
 .dr-root #stages small,
+.dr-root #easyStages small,
 .dr-root #garage h2 {
   font-weight: 800;
   text-transform: uppercase;
@@ -665,7 +670,8 @@ body:has(.dr-root) {
 }
 
 .dr-root #cars span,
-.dr-root #stages span {
+.dr-root #stages span,
+.dr-root #easyStages span {
   font-size: 0.81em;
   color: #d2d4dd;
 }
@@ -1053,7 +1059,8 @@ body:has(.dr-root) {
     justify-content: center;
     padding: 0;
   }
-  .dr-root #stages {
+  .dr-root #stages,
+  .dr-root #easyStages {
     grid-template-columns: repeat(2, 1fr);
   }
   .dr-root #cars {
@@ -1219,10 +1226,12 @@ body:has(.dr-root) {
   }
   .dr-root #garage .eyebrow,
   .dr-root #cars span,
-  .dr-root #stages span {
+  .dr-root #stages span,
+  .dr-root #easyStages span {
     display: none;
   }
-  .dr-root #stages button {
+  .dr-root #stages button,
+  .dr-root #easyStages button {
     padding: 0.62em;
   }
   .dr-root #cars {

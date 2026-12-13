@@ -1,6 +1,6 @@
 import { asset } from './assets.js'
 import { course, mod, setup } from './course.js'
-import { cars, stages } from './journey.js'
+import { cars, stages, maps, tripMap } from './journey.js'
 
 const icon = {
   home: '<path d="M15 18l-6-6 6-6"/>',
@@ -141,7 +141,7 @@ export function createHud(s, actions, root) {
       <div id="toast"></div>
     </div>
     <div class="location"><canvas width="480" height="408" id="map"></canvas>
-      <div class="route"><span class="flag"></span>${stages[s.trip.stage].name}<span id="mode"></span></div>
+      <div class="route"><span class="flag"></span>${maps[tripMap(s.trip)].name}<span id="mode"></span></div>
       <div class="progress"><i id="progress"></i></div>
       <button class="objective" id="progressButton"><b id="goal"></b><span id="prize"></span></button>
     </div>
@@ -157,7 +157,7 @@ export function createHud(s, actions, root) {
     <button id="reward"></button>
     <dialog id="menu">
      <section id="settings">
-      <div class="eyebrow"><span class="flag"></span> ${stages[s.trip.stage].name} &nbsp; / &nbsp; <span id="session"></span></div>
+      <div class="eyebrow"><span class="flag"></span> ${maps[tripMap(s.trip)].name} &nbsp; / &nbsp; <span id="session"></span></div>
       <h1 id="heading">Paused</h1>
       <div class="records"><span>Best chain <b id="best"></b></span><span>Best sprint <b id="record"></b></span></div>
       <button id="resume" class="primary">Resume</button>
@@ -180,6 +180,8 @@ export function createHud(s, actions, root) {
       <h1>Journey</h1>
       <p id="goalInfo"></p>
       <div id="stages"></div>
+       <h2>Easy courses &nbsp; · &nbsp; Practice, no unlocks</h2>
+       <div id="easyStages"></div>
       <h2>Garage</h2>
       <div id="cars"></div>
       <div class="pair"><button id="return">Back</button><button class="primary" id="launch">Start run</button></div>
@@ -246,6 +248,14 @@ export function createHud(s, actions, root) {
       <small>0${i + 1} &nbsp; / &nbsp; ${i > j.unlocked ? 'Locked' : i < j.unlocked ? 'Complete' : fmt(j.points[i]) + ' / ' + fmt(l.goal)}</small><strong>${l.name}</strong><span>${l.subtitle}</span></button>`,
       )
       .join('')
+    el('easyStages').innerHTML = maps
+      .map((l, i) =>
+        l.easy
+          ? `<button data-stage="${i}" style="--sky:url('${asset(l.theme + '.webp')}')" class="${i === stage ? 'selected' : ''}">
+      <small>Easy &nbsp; / &nbsp; Open</small><strong>${l.name}</strong><span>${l.subtitle.replace(/^Easy · /, '')}</span></button>`
+          : '',
+      )
+      .join('')
     el('cars').innerHTML = cars
       .map(
         (
@@ -274,7 +284,8 @@ export function createHud(s, actions, root) {
     menu.classList.toggle('wide', !!s.garage)
     if (s.garage) {
       const move = s.trip.stage < s.trip.unlocked
-      stage = move ? Math.min(stages.length - 1, s.trip.unlocked) : s.trip.stage
+      stage =
+        s.trip.practice ?? (move ? Math.min(stages.length - 1, s.trip.unlocked) : s.trip.stage)
       car = move ? s.trip.unlocked : s.trip.car
       garage()
     }
@@ -311,7 +322,9 @@ export function createHud(s, actions, root) {
       s.mode === 'duel'
         ? 'Battle · ' + (s.easy ? 'Relaxed' : s.assist ? 'Sport' : 'Unassisted')
         : s.mode === 'free'
-          ? 'Stage 0' + (s.trip.stage + 1)
+          ? s.trip.practice !== null
+            ? 'Easy course'
+            : 'Stage 0' + (s.trip.stage + 1)
           : '90s sprint',
     )
     el('timer').hidden = s.mode === 'free'
@@ -320,16 +333,23 @@ export function createHud(s, actions, root) {
   let lastMap = -1
   let progress = -1
   function draw() {
-    const { stage, points } = s.trip
-    const value = points[stage],
+    const { stage, points, practice } = s.trip
+    const value = practice !== null ? -1 : points[stage],
       goal = stages[stage].goal
     if (value !== progress) {
       progress = value
-      el('progress').style.transform = 'scaleX(' + value / goal + ')'
-      set('goal', value === goal ? 'Complete' : fmt(value) + ' / ' + fmt(goal) + ' PTS')
-      set('prize', value === goal ? 'Garage  ›' : 'Unlock ' + cars[stage + 1].name)
-      set('reward', cars[stage + 1].name + ' unlocked  ·  Journey  ›')
-      el('journey').classList.toggle('ready', value === goal)
+      if (practice !== null) {
+        el('progress').style.transform = 'scaleX(0)'
+        set('goal', 'Practice run')
+        set('prize', 'No unlocks  ·  Journey  ›')
+        el('journey').classList.remove('ready')
+      } else {
+        el('progress').style.transform = 'scaleX(' + value / goal + ')'
+        set('goal', value === goal ? 'Complete' : fmt(value) + ' / ' + fmt(goal) + ' PTS')
+        set('prize', value === goal ? 'Garage  ›' : 'Unlock ' + cars[stage + 1].name)
+        set('reward', cars[stage + 1].name + ' unlocked  ·  Journey  ›')
+        el('journey').classList.toggle('ready', value === goal)
+      }
     }
     el('reward').hidden = !s.unlockedTime
     set('score', fmt(s.mode === 'duel' ? s.score + s.combo : s.score))
@@ -369,7 +389,7 @@ export function createHud(s, actions, root) {
     if (menu.open) menu.close()
   }
   // Re-label the route after the course changes in place (online battles).
-  function stageName(name = stages[s.trip.stage].name) {
+  function stageName(name = maps[tripMap(s.trip)].name) {
     const label = el('mode').previousSibling
     if (label) label.textContent = name
   }

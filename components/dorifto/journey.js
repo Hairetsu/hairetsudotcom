@@ -32,13 +32,18 @@ export function journey(data = {}) {
   const current = points.findIndex((p, i) => p < stages[i].goal)
   const unlocked = current < 0 ? stages.length : current
   const valid = (n, cap) => (Number.isInteger(n) && n >= 0 && n <= cap ? n : 0)
+  // Easy courses are free practice: always open, outside the unlock chain.
+  const practice = Number.isInteger(data.practice) && maps[data.practice]?.easy ? data.practice : null
   return {
     points,
     stage: valid(data.stage, Math.min(stages.length - 1, unlocked)),
     car: valid(data.car, unlocked),
     unlocked,
+    practice,
   }
 }
+// Index into `maps` for the course this trip drives.
+export const tripMap = (j) => j.practice ?? j.stage
 export function award(j, points) {
   const i = j.stage
   j.points[i] = Math.min(stages[i].goal, j.points[i] + points)
