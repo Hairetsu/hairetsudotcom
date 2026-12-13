@@ -11,9 +11,13 @@ import { handlingValidator, poseValidator } from "./schema";
 
 const STAKES = [0, 25, 50, 100, 250];
 const DURATION_SECONDS = 45;
+// Keep in sync with `durations` in components/dorifto/duel.js.
+const DURATIONS = [30, 45, 60, 90, 120, 180];
 const COUNTDOWN_MS = 3200;
 const HZ = 120;
-const MAX_TICKS = DURATION_SECONDS * HZ;
+const MAX_TICKS = Math.max(...DURATIONS) * HZ;
+// Number of entries in `stages` in components/dorifto/journey.js.
+const MAP_COUNT = 4;
 const INITIAL_CREDITS = 1000;
 const WAITING_STALE_MS = 28_000;
 const RACE_SILENT_MS = 12_000;
@@ -319,10 +323,20 @@ export const host = mutation({
     stake: v.number(),
     hidden: v.boolean(),
     handling: v.optional(handlingValidator),
+    duration: v.optional(v.number()),
+    map: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     if (!STAKES.includes(args.stake)) {
       throw new ConvexError("Invalid stake amount.");
+    }
+    const duration = args.duration ?? DURATION_SECONDS;
+    if (!DURATIONS.includes(duration)) {
+      throw new ConvexError("Invalid match time.");
+    }
+    const map = args.map ?? 0;
+    if (!Number.isInteger(map) || map < 0 || map >= MAP_COUNT) {
+      throw new ConvexError("Invalid map.");
     }
     const guest = await ctx.db
       .query("doriftoGuests")
@@ -364,9 +378,10 @@ export const host = mutation({
       hidden: args.hidden,
       stake: args.stake,
       handling,
+      map,
       status: "waiting",
       players: [{ token: guest.token, name: guest.name, ready: false }],
-      duration: DURATION_SECONDS,
+      duration,
       updatedAt: now,
     });
     await ctx.db.patch(guest._id, { roomCode: code, lastSeen: now });
@@ -785,6 +800,8 @@ export const listOpenRooms = query({
         name: r.players[0].name,
         stake: r.stake,
         handling: r.handling ?? ("relaxed" as const),
+        duration: r.duration,
+        map: r.map ?? 0,
       }));
   },
 });
@@ -860,6 +877,7 @@ export const getRoom = query({
         status: room.status,
         raceStartAt: room.raceStartAt ?? null,
         duration: room.duration,
+        map: room.map ?? 0,
         names: room.players.map((p) => p.name),
         ready: room.players.map((p) => p.ready),
         lastOutcome: outcome,

@@ -2,11 +2,23 @@ import { ConvexClient } from "convex/browser";
 import type * as THREE from "three";
 import { api } from "@/convex/_generated/api";
 import { coupe } from "./coupe.js";
-import { cars } from "./journey.js";
-import { startGrid, stakes, handlings, handlingMeta, hz, duration, pose, total } from "./duel.js";
+import { cars, stages } from "./journey.js";
+import {
+  startGrid,
+  stakes,
+  handlings,
+  handlingMeta,
+  hz,
+  duration,
+  durations,
+  clock,
+  pose,
+  total,
+} from "./duel.js";
 import { clamp } from "./course.js";
 
 const fmt = (x: number) => Math.round(x).toLocaleString("en-US");
+const mapName = (i: number) => (stages[i] || stages[0]).name as string;
 const MOVING_KEYS = [
   "x",
   "y",
@@ -58,6 +70,7 @@ type RoomState = {
   status: "waiting" | "racing";
   raceStartAt: number | null;
   duration: number;
+  map: number;
   names: string[];
   ready: boolean[];
   lastOutcome: RoomOutcome | null;
@@ -79,6 +92,8 @@ type GameState = {
 
 export type BattleCallbacks = {
   begin: (grid: Record<string, unknown>) => void;
+  // Switch the loaded course/scenery to a stage index (idempotent).
+  stage: (map: number) => void;
   stop: () => void;
   exitToSolo: () => void;
   exitToSite: () => void;
@@ -211,17 +226,41 @@ export function online(
     <div class="arenaTop"><span class="eyebrow"><span class="flag"></span> Fuji Pass &nbsp; / &nbsp; 1 vs 1</span><b id="balance"></b></div>
     <h1 id="duelTitle">Battle lobby</h1>
     <section id="identity">
-      <p>Challenge another driver to a ${duration}-second drift battle. Both cars use the same setup and pass through each other.</p>
+      <p>Challenge another driver to a timed drift battle. Both cars use the same setup and pass through each other.</p>
       <form id="login"><label>Driver name<input id="driver" maxlength="16" autocomplete="nickname" required></label>
       <button id="connect" class="primary">Enter lobby</button></form>
     </section>
     <section id="browse" hidden>
       <div class="lobbyGrid">
        <div><h2>Create a room</h2>
+       <label>Map<select id="map">${stages
+         .map(
+           (st: { name: string; subtitle: string }, i: number) =>
+             '<option value="' +
+             i +
+             '">' +
+             st.name +
+             " · " +
+             st.subtitle +
+             "</option>"
+         )
+         .join("")}</select></label>
        <label>Handling<select id="handling">${handlings
          .map(
            (h: { id: string; label: string }) =>
              '<option value="' + h.id + '">' + h.label + "</option>"
+         )
+         .join("")}</select></label>
+       <label>Match time<select id="matchTime">${durations
+         .map(
+           (n: number) =>
+             '<option value="' +
+             n +
+             '"' +
+             (n === duration ? " selected" : "") +
+             ">" +
+             clock(n) +
+             "</option>"
          )
          .join("")}</select></label>
        <label>Stake per driver<select id="amount">${stakes
@@ -285,6 +324,7 @@ export function online(
   let finalSent = false;
   let other = 0;
   let pendingReset = false;
+  let raceDuration = duration;
   let results = false;
   let lastOutcomeRound = "";
   let invitation = inviteCode.trim().toUpperCase();
@@ -362,10 +402,19 @@ export function online(
 
   function showRoom(m: RoomState, credits: number) {
     room = m;
+    callbacks.stage(m.map);
     const handling = handlingMeta(m.handling);
     screen("room", results ? "Battle results" : "Starting grid");
     el("roomCode").textContent =
-      (m.hidden ? "Private" : "Open") + "  /  " + m.code + "  ·  " + handling.short;
+      (m.hidden ? "Private" : "Open") +
+      "  /  " +
+      m.code +
+      "  ·  " +
+      mapName(m.map) +
+      "  ·  " +
+      handling.short +
+      "  ·  " +
+      clock(m.duration);
     const seats = el("seats");
     seats.replaceChildren();
     for (let i = 0; i < 2; i++) {
@@ -380,10 +429,12 @@ export function online(
       seats.append(row);
     }
     el("rules").textContent =
+      mapName(m.map) +
+      " · " +
       handling.label +
       " handling · " +
-      m.duration +
-      " seconds. " +
+      clock(m.duration) +
+      " match. " +
       (m.stake
         ? "Each driver stakes " +
           m.stake +
@@ -446,6 +497,7 @@ export function online(
       room = m;
       activeRound = m.round;
       activeSeat = m.seat;
+      raceDuration = m.duration;
       results = false;
       el("outcome").textContent = "";
       setError();
@@ -462,12 +514,13 @@ export function online(
       const delayMs = serverStart - (Date.now() + clockOffset);
       startPerf = performance.now() + clamp(delayMs, -4000, 10000);
 
+      callbacks.stage(m.map);
       callbacks.begin(startGrid(m.seat, m.handling));
       ghost.clear();
       ghost.push(pose(startGrid(1 - m.seat, m.handling)));
       el("opponent").textContent = m.names[1 - m.seat] || "Rival";
       el("rivalPoints").textContent = "0";
-      el("timer").textContent = "0:" + m.duration;
+      el("timer").textContent = clock(m.duration);
 
       unsubRival?.();
       if (client) {
@@ -613,7 +666,11 @@ export function online(
           b.textContent =
             item.name +
             "  ·  " +
+            mapName(item.map) +
+            "  ·  " +
             handlingMeta(item.handling).short +
+            "  ·  " +
+            clock(item.duration) +
             "  ·  " +
             (item.stake ? item.stake + " CR" : "Free") +
             "  ›";
@@ -655,6 +712,8 @@ export function online(
     setError();
     const stake = +el<HTMLSelectElement>("amount").value;
     const handling = el<HTMLSelectElement>("handling").value as HandlingMode;
+    const matchTime = +el<HTMLSelectElement>("matchTime").value;
+    const map = +el<HTMLSelectElement>("map").value;
     const hidden = el<HTMLInputElement>("private").checked;
     try {
       const t0 = Date.now();
@@ -663,6 +722,8 @@ export function online(
         stake,
         hidden,
         handling,
+        duration: matchTime,
+        map,
       });
       const t1 = Date.now();
       clockOffset = res.serverNow - (t0 + t1) / 2;
@@ -767,7 +828,10 @@ export function online(
     render(now) {
       if (!active()) return false;
       const t = (now - startPerf) / 1000;
-      const remaining = Math.min(duration, Math.max(0, Math.ceil(duration - t)));
+      const remaining = Math.min(
+        raceDuration,
+        Math.max(0, Math.ceil(raceDuration - t))
+      );
       const text =
         t < 0
           ? String(Math.min(3, Math.ceil(-t)))
@@ -777,7 +841,7 @@ export function online(
               ? ""
               : "Finish";
       if (el("countIn").textContent !== text) el("countIn").textContent = text;
-      el("timer").textContent = "0:" + String(remaining).padStart(2, "0");
+      el("timer").textContent = clock(remaining);
       const lead = total(s) - other;
       el("gap").textContent =
         lead > 0
@@ -786,7 +850,7 @@ export function online(
             ? fmt(-lead) + " behind"
             : "Even";
       ghost.draw(now, s);
-      return t >= 0 && tick < duration * hz;
+      return t >= 0 && tick < raceDuration * hz;
     },
     controls(input) {
       const frame = { ...input, reset: pendingReset };
@@ -796,14 +860,14 @@ export function online(
     },
     afterTick() {
       if (!active()) return;
-      if (tick >= duration * hz) {
+      if (tick >= raceDuration * hz) {
         flushTelemetry(true);
       } else if (tick - lastSentTick >= 12) {
         // 12 ticks at 120Hz = 10Hz realtime ghost updates
         flushTelemetry(false);
       }
     },
-    finished: () => tick >= duration * hz,
+    finished: () => tick >= raceDuration * hz,
     dispose() {
       disposed = true;
       window.removeEventListener("pagehide", onPageHide);

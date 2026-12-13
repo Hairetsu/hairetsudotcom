@@ -118,7 +118,7 @@ export async function run(opts: RunOptions): Promise<() => void> {
   renderer.shadowMap.type = T.PCFSoftShadowMap;
 
   const theme = stages[s.trip.stage].theme;
-  const loadedTextures = await textures(theme);
+  let stageTextures = await textures(theme);
   if (disposed || signal.aborted) {
     disposed = true;
     window.removeEventListener("resize", resize);
@@ -126,7 +126,44 @@ export async function run(opts: RunOptions): Promise<() => void> {
     return () => {};
   }
 
-  const follow = mountain(scene, loadedTextures, s.trip.stage);
+  // Scenery for the current stage is tracked so online battles can swap maps
+  // in place without tearing down the lobby connection.
+  let loadedStage = s.trip.stage;
+  let stageLoad = 0;
+  let stageObjects: T.Object3D[] = [];
+  let follow = (() => {}) as ReturnType<typeof mountain>;
+  function mountStage(stage: number) {
+    const before = new Set(scene.children);
+    follow = mountain(scene, stageTextures, stage);
+    stageObjects = scene.children.filter((o) => !before.has(o));
+  }
+  function disposeTextures(tex: Record<string, unknown>) {
+    for (const v of Object.values(tex)) {
+      if (v instanceof T.Texture) v.dispose();
+    }
+  }
+  function unmountStage() {
+    for (const root of stageObjects) {
+      scene.remove(root);
+      root.traverse((o) => {
+        const mesh = o as T.Mesh;
+        mesh.geometry?.dispose();
+        const mats = Array.isArray(mesh.material)
+          ? mesh.material
+          : mesh.material
+            ? [mesh.material]
+            : [];
+        for (const m of mats) {
+          disposeTextures(m as unknown as Record<string, unknown>);
+          m.dispose();
+        }
+      });
+    }
+    stageObjects = [];
+    disposeTextures(stageTextures);
+  }
+
+  mountStage(s.trip.stage);
   const target = new T.WebGLCubeRenderTarget(256, {
     generateMipmaps: true,
     minFilter: T.LinearMipmapLinearFilter,
@@ -269,11 +306,42 @@ export async function run(opts: RunOptions): Promise<() => void> {
   const controls = bind(s, actions, audio, root);
   reset();
 
+  // Online only: move to another stage without reloading the page. The course
+  // geometry switches immediately (so start grids are correct); the scenery
+  // follows once that stage's textures have loaded.
+  function switchStage(stage: number) {
+    if (!isArena || !stages[stage] || stage === loadedStage) return;
+    loadedStage = stage;
+    s.trip.stage = stage;
+    setCourse(stage);
+    s.index = 0;
+    reset();
+    hud.stageName();
+    const ticket = ++stageLoad;
+    void textures(stages[stage].theme)
+      .then((tex) => {
+        if (disposed || ticket !== stageLoad) {
+          disposeTextures(tex);
+          return;
+        }
+        unmountStage();
+        stageTextures = tex;
+        mountStage(stage);
+        model.root.visible = false;
+        probe.position.set(s.x, 1, s.z);
+        follow(probe, probe.position);
+        probe.update(renderer, scene);
+        model.root.visible = true;
+        dirty = true;
+      })
+      .catch(() => {});
+  }
+
   if (isArena) {
     battle = online(scene, target.texture, s, root, lobbyParam || "", {
       begin(grid) {
-        const { camera: cam, muted } = s;
-        Object.assign(s, grid, { camera: cam, muted });
+        const { camera: cam, muted, trip } = s;
+        Object.assign(s, grid, { camera: cam, muted, trip });
         remember(prev, s);
         remain = 0;
         dirty = true;
@@ -282,6 +350,7 @@ export async function run(opts: RunOptions): Promise<() => void> {
         hud.info();
         hud.refreshMap();
       },
+      stage: switchStage,
       stop() {
         s.paused = true;
         controls.clear();
@@ -369,6 +438,8 @@ export async function run(opts: RunOptions): Promise<() => void> {
     renderer.setAnimationLoop(null);
     window.removeEventListener("resize", resize);
     battle?.dispose();
+    stageLoad++;
+    unmountStage();
     controls.dispose();
     hud.dispose();
     audio.dispose();

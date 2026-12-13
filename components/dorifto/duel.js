@@ -12,6 +12,11 @@ export function handlingMeta(id) {
   return handlings.find((h) => h.id === id) || handlings[0]
 }
 export const duration = 45
+// Keep in sync with DURATIONS in convex/dorifto.ts.
+export const durations = [30, 45, 60, 90, 120, 180]
+export function clock(seconds) {
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+}
 export const batchSize = 6
 export const hz = 120
 export function startGrid(seat, handling = 'relaxed') {
