@@ -1,5 +1,5 @@
 import { asset } from './assets.js'
-import { course, mod, setup } from './course.js'
+import { course, mod, setup, widen } from './course.js'
 import { cars, stages, maps, tripMap } from './journey.js'
 
 const icon = {
@@ -84,11 +84,11 @@ function drawMap(c, s) {
     c.lineTo(p.x, p.z)
   }
   c.strokeStyle = 'rgba(14,12,14,.42)'
-  c.lineWidth = 11
+  c.lineWidth = 11 + widen * 2
   c.lineJoin = 'round'
   c.stroke()
   c.strokeStyle = '#fff'
-  c.lineWidth = 6.3
+  c.lineWidth = 6.3 + widen * 2
   c.stroke()
   c.restore()
   c.save()
@@ -252,7 +252,7 @@ export function createHud(s, actions, root) {
       .map((l, i) =>
         l.easy
           ? `<button data-stage="${i}" style="--sky:url('${asset(l.theme + '.webp')}')" class="${i === stage ? 'selected' : ''}">
-      <small>Easy &nbsp; / &nbsp; Open</small><strong>${l.name}</strong><span>${l.subtitle.replace(/^Easy · /, '')}</span></button>`
+      <small>${l.open ? 'Skid pad' : l.widen ? 'Extra wide' : 'Easy'} &nbsp; / &nbsp; Open</small><strong>${l.name}</strong><span>${l.subtitle.replace(/^[^·]+· /, '')}</span></button>`
           : '',
       )
       .join('')

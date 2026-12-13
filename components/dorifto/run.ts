@@ -96,7 +96,7 @@ export async function run(opts: RunOptions): Promise<() => void> {
     Object.assign(s, fresh("duel"), { paused: true, muted: s.muted });
   }
   const startMap = maps[tripMap(s.trip)];
-  setRoute(startMap.route);
+  setRoute(startMap.route, startMap);
   recover(s);
 
   const mobile = window.matchMedia("(pointer:coarse)").matches;
@@ -323,7 +323,7 @@ export async function run(opts: RunOptions): Promise<() => void> {
     const map = maps[index];
     if (!isArena || !map || index === loadedStage) return;
     loadedStage = index;
-    setRoute(map.route);
+    setRoute(map.route, map);
     s.index = 0;
     reset();
     hud.stageName(map.name);

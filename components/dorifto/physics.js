@@ -106,7 +106,7 @@ export function scoring(s, dt) {
     s.speed > 5 &&
     angle > (s.easy ? 0.094 : t.slipThreshold) * (wasDrifting ? 0.69 : 1) &&
     !s.hit &&
-    Math.abs(s.offset) < 4.86
+    Math.abs(s.offset) < t.paved
   if (s.drifting) {
     const side = Math.sign(s.slip)
     if (!s.linked || (s.linkFlash === 0 && (side !== s.lastSlide || !s.bank))) {
@@ -174,7 +174,7 @@ export function update(s, input, dt = t.step) {
       if (s.turn * nx * ny > 0) s.turn *= 0.78
     }
   }
-  if (s.easy && s.gas && !s.brake && Math.abs(s.offset) > 3 && Math.abs(s.speed) < 1.2) s.stuck += dt
+  if (s.easy && s.gas && !s.brake && Math.abs(s.offset) > t.guard - 3.05 && Math.abs(s.speed) < 1.2) s.stuck += dt
   else s.stuck = 0
   if (s.stuck > 1.05) recover(s)
   scoring(s, dt)

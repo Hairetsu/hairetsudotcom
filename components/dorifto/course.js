@@ -4,6 +4,8 @@ import { routes } from './journey.js'
 // The pass runs counterclockwise around the ridge. Distances are in meters.
 export const setup = {
   guard: 6.05,
+  // Drift scoring only counts on asphalt, inside this lateral offset.
+  paved: 4.86,
   duration: 90,
   bankDelay: 1.75,
   step: 1 / 120,
@@ -44,11 +46,19 @@ const control = [
   [0, 1, 44],
 ]
 export let count, spacing, course
+// Extra half-width added to the road (meters), and whether the inside of the
+// loop is open pavement (a skid pad) instead of roadside scenery.
+export let widen = 0,
+  open = false
 export function setCourse(stage) {
   setRoute(routes[stage])
 }
 // Build the course from control points (null = the Fuji Pass default).
-export function setRoute(points) {
+export function setRoute(points, options = {}) {
+  widen = options.widen || 0
+  open = !!options.open
+  setup.guard = 6.05 + widen
+  setup.paved = 4.86 + widen
   const curve = new CatmullRomCurve3(
     (points || control).map((p) => new Vector3(...p)),
     true,

@@ -1,6 +1,15 @@
 import * as T from 'three'
-import { course, count, spacing, delta, offset, mod } from './course.js'
+import { course, count, spacing, delta, offset as center, mod, setup, widen, open } from './course.js'
 import { texture, roadMaterial, createSky, randomStream } from './material.js'
+
+// Wide roads: stretch everything on the asphalt (|x| <= 5) and push everything
+// past the edge (rails, cliffs, trees, signs) outward by `widen`.
+function wide(x) {
+  return Math.abs(x) <= 5 ? (x * (5 + widen)) / 5 : x + Math.sign(x) * widen
+}
+function offset(i, x = 0, h = 0) {
+  return center(i, wide(x), h)
+}
 
 function strip(scene, material, profile, repeat = 1, shadow = false) {
   const pos = [],
@@ -154,6 +163,7 @@ function forest(scene, tex, rand, stage) {
     groups.push(batch(scene, geo, material, true))
   }
   function tree(i, x, ground, h, id, brightness) {
+    if (open && x < 0) return
     const width = h * (id === 0 ? 0.57 : 0.87) * (0.86 + 0.4 * rand())
     const a = rand() * Math.PI
     const pos = offset(i, x, ground + h * 0.47)
@@ -205,7 +215,7 @@ function details(scene, rand) {
   const wires = []
   for (let i = 0; i < count; i++) {
     const p = course[i]
-    for (const d of [-1, 1]) {
+    for (const d of open ? [1] : [-1, 1]) {
       if (i % 3 === 0) {
         box(offset(i, d * 6.23, 0.39), 0.14, 0.87, 0.155, p.yaw, 0x858586)
         box(offset(i, d * 6.115, 0.573), 0.115, 0.21, 0.128, p.yaw, 0x67696a)
@@ -219,15 +229,16 @@ function details(scene, rand) {
     const bend = delta(course[mod(i + 8)].yaw - course[mod(i - 8)].yaw)
     if (i % 7 === 0 && Math.abs(bend) > 0.34 && i > 11) {
       const side = bend < 0 ? 1 : -1
+      if (open && side < 0) continue
       pole(offset(i, side * 6.42, 0.84), 0.067, 1.97, 0.067, 0, 0xb5af9f)
       turn[side > 0 ? 0 : 1](offset(i, side * 6.34, 1.69), 0.86, 1.075, 1, p.yaw + side * 0.49)
     }
-    if (i % 125 === 9) {
+    if (i % 125 === 9 && !open) {
       pole(offset(i, -6.53, 1.7), 0.09, 3.45, 0.09, 0, 0xc6c5c0)
       warnings(offset(i, -6.1, 3.23), 1.36, 1.36, 1, p.yaw - 0.18)
       limits(offset(i, -6.1, 2.08), 0.86, 0.86, 1, p.yaw - 0.18)
     }
-    if (i % 25 === 5) {
+    if (i % 25 === 5 && !open) {
       const x = -6.81
       pole(offset(i, x, 5.6), 0.295, 11.3, 0.295, 0, 0x646062)
       for (const h of [7.9, 10.1, 10.85]) {
@@ -293,8 +304,8 @@ function rubber(scene, rand) {
       for (let j = 0; j <= length; j++) {
         const z = pos.length / 3,
           t = j / length
-        const b = x + d + amp * Math.sin(a + t * 4.6)
-        pos.push(...offset(begin + j, b - 0.118, 0.011), ...offset(begin + j, b + 0.118, 0.011))
+        const b = wide(x + d + amp * Math.sin(a + t * 4.6))
+        pos.push(...center(begin + j, b - 0.118, 0.011), ...center(begin + j, b + 0.118, 0.011))
         const opacity = (0.12 + rand() * 0.085) * Math.sin(t * Math.PI)
         alpha.push(0.012, 0.009, 0.012, opacity, 0.012, 0.009, 0.012, opacity)
         if (j) indices.push(z - 2, z - 1, z, z, z - 1, z + 1)
@@ -337,15 +348,16 @@ export function mountain(scene, tex, stage) {
   sun.shadow.normalBias = 0.035
   sun.shadow.bias = -0.00025
   scene.add(sun, sun.target)
-  strip(scene, roadMaterial(tex), () => [
-    [-6.65, 0, -6.65, 0.54],
-    [-5, 0, -5, 0.96],
+  strip(scene, roadMaterial(tex, widen), () => [
+    [-6.65, 0, wide(-6.65), 0.54],
+    [-5, 0, wide(-5), 0.96],
     [0, 0, 0, 1],
-    [5, 0, 5, 1],
-    [6.65, 0, 6.65, 0.69],
+    [5, 0, wide(5), 1],
+    [6.65, 0, wide(6.65), 0.69],
   ])
   const rock = new T.MeshLambertMaterial({ map: tex.cliff, vertexColors: true, side: T.DoubleSide })
-  strip(
+  if (!open)
+    strip(
     scene,
     rock,
     (i) => {
@@ -373,7 +385,8 @@ export function mountain(scene, tex, stage) {
     7,
   )
   const concrete = new T.MeshLambertMaterial({ map: tex.aggregate, vertexColors: true })
-  strip(
+  if (!open)
+    strip(
     scene,
     concrete,
     () => [
@@ -389,7 +402,7 @@ export function mountain(scene, tex, stage) {
     shininess: 30,
     specular: 0x777775,
   })
-  for (const d of [-1, 1]) {
+  for (const d of open ? [1] : [-1, 1]) {
     strip(
       scene,
       rail,
@@ -413,6 +426,7 @@ export function mountain(scene, tex, stage) {
   details(scene, random)
   forest(scene, tex, random, stage)
   rubber(scene, random)
+  if (open) island(scene)
   return function follow(camera, p, heading = 0) {
     if (night) {
       const a = heading
@@ -425,3 +439,40 @@ export function mountain(scene, tex, stage) {
   }
 }
 const sunDir = new T.Vector3(0.35, 0.42, -0.91).normalize()
+
+// Skid pad centre: a tyre-wall island inside the inner guard, plus painted
+// guide circles so drivers can pick a radius.
+function island(scene) {
+  const c = new T.Vector3()
+  for (const p of course) c.add(new T.Vector3(p.x, p.y, p.z))
+  c.divideScalar(count)
+  const radius = Math.hypot(course[0].x - c.x, course[0].z - c.z)
+  const core = Math.max(0.8, radius - setup.guard - 0.2)
+  const tyre = new T.MeshLambertMaterial({ color: 0x1c1c20 })
+  const paint = new T.MeshLambertMaterial({ color: 0xf2efe6 })
+  for (let k = 0; k < 3; k++) {
+    const ring = new T.Mesh(new T.CylinderGeometry(core, core, 0.3, 40), k === 1 ? paint : tyre)
+    ring.position.set(c.x, c.y + 0.15 + k * 0.3, c.z)
+    ring.castShadow = ring.receiveShadow = true
+    scene.add(ring)
+  }
+  const flag = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 3.2, 8), paint)
+  flag.position.set(c.x, c.y + 2.5, c.z)
+  scene.add(flag)
+  const lines = new T.MeshBasicMaterial({
+    color: 0xf4efe2,
+    transparent: true,
+    opacity: 0.78,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    side: T.DoubleSide,
+  })
+  const outer = radius + setup.paved
+  for (let r = 12; r < outer - 4; r += 12) {
+    const ring = new T.Mesh(new T.RingGeometry(r - 0.09, r + 0.09, 160), lines)
+    ring.rotation.x = -Math.PI / 2
+    ring.position.set(c.x, c.y + 0.02, c.z)
+    scene.add(ring)
+  }
+}

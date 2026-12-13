@@ -19,11 +19,11 @@ import { clamp } from "./course.js";
 
 const fmt = (x: number) => Math.round(x).toLocaleString("en-US");
 const mapName = (i: number) => (maps[i] || maps[0]).name as string;
-type MapInfo = { name: string; subtitle: string; easy: boolean };
-const mapOptions = (easy: boolean) =>
+type MapInfo = { name: string; subtitle: string; easy: boolean; widen?: number };
+const mapOptions = (group: "touge" | "easy" | "wide") =>
   (maps as MapInfo[])
     .map((m, i) =>
-      m.easy === easy
+      (m.widen ? "wide" : m.easy ? "easy" : "touge") === group
         ? '<option value="' + i + '">' + m.name + " · " + m.subtitle + "</option>"
         : ""
     )
@@ -243,8 +243,12 @@ export function online(
       <div class="lobbyGrid">
        <div><h2>Create a room</h2>
        <label>Map<select id="battleMap"><optgroup label="Touge">${mapOptions(
-         false
-       )}</optgroup><optgroup label="Easy">${mapOptions(true)}</optgroup></select></label>
+         "touge"
+       )}</optgroup><optgroup label="Easy">${mapOptions(
+         "easy"
+       )}</optgroup><optgroup label="Wide roads & skid pad">${mapOptions(
+         "wide"
+       )}</optgroup></select></label>
        <label>Handling<select id="handling">${handlings
          .map(
            (h: { id: string; label: string }) =>

@@ -27,7 +27,9 @@ export async function textures(theme) {
 }
 
 // Layer the old rubber lines, paint and reflected sky on top of two scans.
-export function roadMaterial(tex) {
+// `widen` is the extra road half-width; UVs are true meters, and the paint
+// pattern is remapped so lanes stretch and edge lines stay at the real edge.
+export function roadMaterial(tex, widen = 0) {
   const road = new T.MeshLambertMaterial({ map: tex.asphalt, vertexColors: true })
   road.onBeforeCompile = (shader) => {
     shader.uniforms.stone = { value: tex.aggregate }
@@ -47,7 +49,10 @@ export function roadMaterial(tex) {
       vec3 detail=texture2D(map,uv).rgb;
       vec3 g=texture2D(stone,uv.yx*1.79).rgb;
       float cloud=texture2D(stone,uv*.62).r;
-      float x=abs(st.x)+.02*(detail.g-.1);
+      float W=${widen.toFixed(2)};
+      float xr=abs(st.x);
+      float xs=xr>5.+W ? xr-W : xr*5./(5.+W);
+      float x=xs+.02*(detail.g-.1);
       float noise=clamp(4.*g.g+.7*detail.r,.04,1.);
       float wear=clamp(.55+3.*(detail.g-.13)+1.5*(g.r-.2),.08,1.);
       float lane = abs(x-2.48);
