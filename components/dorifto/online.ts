@@ -2,7 +2,7 @@ import { ConvexClient } from "convex/browser";
 import type * as THREE from "three";
 import { api } from "@/convex/_generated/api";
 import { coupe } from "./coupe.js";
-import { cars, stages } from "./journey.js";
+import { cars, maps } from "./journey.js";
 import {
   startGrid,
   stakes,
@@ -18,7 +18,16 @@ import {
 import { clamp } from "./course.js";
 
 const fmt = (x: number) => Math.round(x).toLocaleString("en-US");
-const mapName = (i: number) => (stages[i] || stages[0]).name as string;
+const mapName = (i: number) => (maps[i] || maps[0]).name as string;
+type MapInfo = { name: string; subtitle: string; easy: boolean };
+const mapOptions = (easy: boolean) =>
+  (maps as MapInfo[])
+    .map((m, i) =>
+      m.easy === easy
+        ? '<option value="' + i + '">' + m.name + " · " + m.subtitle + "</option>"
+        : ""
+    )
+    .join("");
 const MOVING_KEYS = [
   "x",
   "y",
@@ -233,18 +242,9 @@ export function online(
     <section id="browse" hidden>
       <div class="lobbyGrid">
        <div><h2>Create a room</h2>
-       <label>Map<select id="battleMap">${stages
-         .map(
-           (st: { name: string; subtitle: string }, i: number) =>
-             '<option value="' +
-             i +
-             '">' +
-             st.name +
-             " · " +
-             st.subtitle +
-             "</option>"
-         )
-         .join("")}</select></label>
+       <label>Map<select id="battleMap"><optgroup label="Touge">${mapOptions(
+         false
+       )}</optgroup><optgroup label="Easy">${mapOptions(true)}</optgroup></select></label>
        <label>Handling<select id="handling">${handlings
          .map(
            (h: { id: string; label: string }) =>

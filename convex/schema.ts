@@ -39,7 +39,7 @@ export default defineSchema({
     hidden: v.boolean(),
     stake: v.number(),
     handling: v.optional(handlingValidator),
-    // Stage index into `stages` in components/dorifto/journey.js. Missing = 0.
+    // Index into `maps` in components/dorifto/journey.js. Missing = 0 (Fuji Pass).
     map: v.optional(v.number()),
     status: v.union(v.literal("waiting"), v.literal("racing")),
     players: v.array(

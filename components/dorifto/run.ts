@@ -1,6 +1,6 @@
 import * as T from "three";
-import { setup as t, setCourse } from "./course.js";
-import { award, journey, stages, cars } from "./journey.js";
+import { setup as t, setCourse, setRoute } from "./course.js";
+import { award, journey, stages, cars, maps } from "./journey.js";
 import { fresh, recover, update } from "./physics.js";
 import { changeGear } from "./dynamics.js";
 import { remember, interpolate, chase, cameraStep } from "./chase.js";
@@ -306,19 +306,19 @@ export async function run(opts: RunOptions): Promise<() => void> {
   const controls = bind(s, actions, audio, root);
   reset();
 
-  // Online only: move to another stage without reloading the page. The course
-  // geometry switches immediately (so start grids are correct); the scenery
-  // follows once that stage's textures have loaded.
-  function switchStage(stage: number) {
-    if (!isArena || !stages[stage] || stage === loadedStage) return;
-    loadedStage = stage;
-    s.trip.stage = stage;
-    setCourse(stage);
+  // Online only: move to another battle map without reloading the page. The
+  // course geometry switches immediately (so start grids are correct); the
+  // scenery follows once that map's textures have loaded.
+  function switchStage(index: number) {
+    const map = maps[index];
+    if (!isArena || !map || index === loadedStage) return;
+    loadedStage = index;
+    setRoute(map.route);
     s.index = 0;
     reset();
-    hud.stageName();
+    hud.stageName(map.name);
     const ticket = ++stageLoad;
-    void textures(stages[stage].theme)
+    void textures(map.theme)
       .then((tex) => {
         if (disposed || ticket !== stageLoad) {
           disposeTextures(tex);
@@ -326,7 +326,7 @@ export async function run(opts: RunOptions): Promise<() => void> {
         }
         unmountStage();
         stageTextures = tex;
-        mountStage(stage);
+        mountStage(map.look);
         model.root.visible = false;
         probe.position.set(s.x, 1, s.z);
         follow(probe, probe.position);

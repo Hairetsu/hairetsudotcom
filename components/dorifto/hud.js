@@ -369,9 +369,9 @@ export function createHud(s, actions, root) {
     if (menu.open) menu.close()
   }
   // Re-label the route after the course changes in place (online battles).
-  function stageName() {
+  function stageName(name = stages[s.trip.stage].name) {
     const label = el('mode').previousSibling
-    if (label) label.textContent = stages[s.trip.stage].name
+    if (label) label.textContent = name
   }
   return { info, draw, refreshMap: () => drawMap(c, s), stageName, dispose }
 }

@@ -16,8 +16,8 @@ const DURATIONS = [30, 45, 60, 90, 120, 180];
 const COUNTDOWN_MS = 3200;
 const HZ = 120;
 const MAX_TICKS = Math.max(...DURATIONS) * HZ;
-// Number of entries in `stages` in components/dorifto/journey.js.
-const MAP_COUNT = 4;
+// Number of entries in `maps` in components/dorifto/journey.js.
+const MAP_COUNT = 8;
 const INITIAL_CREDITS = 1000;
 const WAITING_STALE_MS = 28_000;
 const RACE_SILENT_MS = 12_000;

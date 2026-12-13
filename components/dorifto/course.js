@@ -45,8 +45,12 @@ const control = [
 ]
 export let count, spacing, course
 export function setCourse(stage) {
+  setRoute(routes[stage])
+}
+// Build the course from control points (null = the Fuji Pass default).
+export function setRoute(points) {
   const curve = new CatmullRomCurve3(
-    (routes[stage] || control).map((p) => new Vector3(...p)),
+    (points || control).map((p) => new Vector3(...p)),
     true,
   )
   curve.arcLengthDivisions = 5000
