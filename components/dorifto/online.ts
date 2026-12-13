@@ -233,7 +233,7 @@ export function online(
     <section id="browse" hidden>
       <div class="lobbyGrid">
        <div><h2>Create a room</h2>
-       <label>Map<select id="map">${stages
+       <label>Map<select id="battleMap">${stages
          .map(
            (st: { name: string; subtitle: string }, i: number) =>
              '<option value="' +
@@ -713,7 +713,7 @@ export function online(
     const stake = +el<HTMLSelectElement>("amount").value;
     const handling = el<HTMLSelectElement>("handling").value as HandlingMode;
     const matchTime = +el<HTMLSelectElement>("matchTime").value;
-    const map = +el<HTMLSelectElement>("map").value;
+    const map = +el<HTMLSelectElement>("battleMap").value;
     const hidden = el<HTMLInputElement>("private").checked;
     try {
       const t0 = Date.now();
